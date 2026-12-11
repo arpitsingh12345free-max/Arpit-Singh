@@ -1,0 +1,6 @@
+{
+  "name": "Kinetic 210",
+  "description": "A playful, science-grounded body-transformation roadmap app with 210 to 730 day training plans, nutrition guidance, Health Connect sync, and a home screen widget.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
