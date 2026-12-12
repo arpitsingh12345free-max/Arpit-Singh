@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,45 +25,55 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsRun
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Hotel
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.models.FitnessGoal
 import com.example.models.RoadmapDayUi
 import com.example.models.WorkoutDayType
 import com.example.services.TransformationCalculator
-import com.example.ui.theme.CobaltBlue
+import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.EmeraldMint
-import com.example.ui.theme.SignalYellow
+import com.example.ui.theme.NeonPink
 import com.example.viewmodel.MainAppUiState
+import com.example.viewmodel.RestTimerState
 import java.util.Locale
 
 @Composable
 fun RoadmapScreen(
   uiState: MainAppUiState,
+  restTimer: RestTimerState,
+  onStartRestTimer: (Int) -> Unit,
   onSelectWeek: (Int) -> Unit,
+  onJumpToCurrentWeek: () -> Unit,
   onToggleDay: (RoadmapDayUi) -> Unit,
+  onChangeGoal: () -> Unit,
+  onStartOver: () -> Unit,
   onOpenPaywall: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -78,6 +87,12 @@ fun RoadmapScreen(
   val firstDayOfWeek = weekDays.firstOrNull()
   val useMetricWeight = uiState.profile?.useMetricWeight ?: true
 
+  LaunchedEffect(restTimer.justFinishedTick) {
+    if (restTimer.justFinishedTick > 0L) {
+      haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+  }
+
   val overallFraction =
     if (uiState.totalDaysCount > 0) uiState.completedDaysCount.toFloat() / uiState.totalDaysCount.toFloat()
     else 0f
@@ -88,84 +103,172 @@ fun RoadmapScreen(
       contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-      // Hero summary card
+      // Title
       item {
+        Text(
+          text = "YOUR ${uiState.totalDaysCount}-DAY ROADMAP",
+          style = MaterialTheme.typography.headlineLarge,
+        )
+      }
+
+      // 3-stat grid matching HTML `.stats`
+      item {
+        val plan = uiState.caloriePlan
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          RoadmapStatBox(
+            value = "${plan?.dailyCalories ?: 2000}",
+            label = "kcal a day",
+            modifier = Modifier.weight(1f),
+          )
+          RoadmapStatBox(
+            value = "${plan?.proteinGrams ?: 120} g",
+            label = "protein a day",
+            modifier = Modifier.weight(1f),
+          )
+          RoadmapStatBox(
+            value = "${uiState.currentStreak}",
+            label = "day streak",
+            modifier = Modifier.weight(1f).testTag("streak_badge"),
+          )
+        }
+      }
+
+      // Progress Bar Card
+      item {
+        val profile = uiState.profile
+        val progressSubtitle =
+          if (profile == null) ""
+          else if (profile.goal == FitnessGoal.MAINTAIN) {
+            val w =
+              if (useMetricWeight) "${String.format(Locale.US, "%.1f", profile.currentWeightKg)} kg"
+              else "${String.format(Locale.US, "%.1f", TransformationCalculator.kgToLb(profile.currentWeightKg))} lb"
+            "Goal: hold $w"
+          } else {
+            val cur =
+              if (useMetricWeight) "${String.format(Locale.US, "%.1f", profile.currentWeightKg)} kg"
+              else "${String.format(Locale.US, "%.1f", TransformationCalculator.kgToLb(profile.currentWeightKg))} lb"
+            val tgt =
+              if (useMetricWeight) "${String.format(Locale.US, "%.1f", profile.targetWeightKg)} kg"
+              else "${String.format(Locale.US, "%.1f", TransformationCalculator.kgToLb(profile.targetWeightKg))} lb"
+            "$cur to $tgt"
+          }
+
         Card(
-          shape = MaterialTheme.shapes.large,
-          colors = CardDefaults.cardColors(containerColor = CobaltBlue),
+          shape = MaterialTheme.shapes.medium,
+          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
-          Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically,
-            ) {
-              Column {
-                Text(
-                  text = uiState.profile?.goal?.label ?: "Kinetic 210",
-                  style = MaterialTheme.typography.headlineMedium,
-                  color = Color.White,
-                )
-                Text(
-                  text = "${uiState.completedDaysCount} of ${uiState.totalDaysCount} days complete",
-                  style = MaterialTheme.typography.bodySmall,
-                  color = Color.White.copy(alpha = 0.85f),
-                )
-              }
-              Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = SignalYellow,
-              ) {
-                Row(
-                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                ) {
-                  Icon(
-                    imageVector = Icons.Default.LocalFireDepartment,
-                    contentDescription = "Streak",
-                    tint = Color(0xFF0F172A),
-                    modifier = Modifier.size(16.dp),
-                  )
-                  Spacer(modifier = Modifier.width(4.dp))
-                  Text(
-                    text = "${uiState.currentStreak}d streak",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFF0F172A),
-                    modifier = Modifier.testTag("streak_badge"),
-                  )
-                }
-              }
-            }
-            Spacer(modifier = Modifier.height(14.dp))
+          Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+              text = "${uiState.completedDaysCount} of ${uiState.totalDaysCount} days done",
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = FontWeight.Bold,
+            )
             LinearProgressIndicator(
               progress = { overallFraction.coerceIn(0f, 1f) },
-              color = SignalYellow,
-              trackColor = Color.White.copy(alpha = 0.22f),
+              color = ElectricCyan,
+              trackColor = MaterialTheme.colorScheme.outlineVariant,
               modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(6.dp)),
+            )
+            Text(
+              text = progressSubtitle,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
         }
       }
 
-      // Week Selector Strip
+      // Built-in Rest Timer Card (matching HTML Rest Timer)
+      item {
+        Card(
+          shape = MaterialTheme.shapes.medium,
+          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+          Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("REST TIMER", style = MaterialTheme.typography.headlineSmall)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              listOf(30, 60, 90).forEach { seconds ->
+                OutlinedButton(
+                  onClick = { onStartRestTimer(seconds) },
+                  modifier = Modifier.weight(1f).testTag("rest_timer_${seconds}s"),
+                ) {
+                  Text("${seconds}s")
+                }
+              }
+            }
+            val displayTimer =
+              when {
+                !restTimer.hasRun -> "Ready"
+                restTimer.secondsRemaining > 0 -> "${restTimer.secondsRemaining}s"
+                else -> "Go!"
+              }
+            Text(
+              text = displayTimer,
+              style = MaterialTheme.typography.displayLarge.copy(fontSize = 52.sp),
+              color = if (displayTimer == "Go!") EmeraldMint else MaterialTheme.colorScheme.primary,
+              textAlign = TextAlign.Center,
+              modifier = Modifier.fillMaxWidth().testTag("rest_timer_display"),
+            )
+          }
+        }
+      }
+
+      // Week Selector Strip + Prev / Next Controls
       item {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Text("Select week", style = MaterialTheme.typography.titleSmall)
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            OutlinedButton(
+              onClick = { if (selectedWeek > 1) onSelectWeek(selectedWeek - 1) },
+              enabled = selectedWeek > 1,
+            ) {
+              Text("Prev")
+            }
+            Column(
+              modifier = Modifier.weight(1f),
+              horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+              Text("WEEK $selectedWeek OF $totalWeeks", style = MaterialTheme.typography.headlineSmall)
+              if (firstDayOfWeek != null) {
+                Surface(shape = RoundedCornerShape(6.dp), color = NeonPink) {
+                  Text(
+                    text = firstDayOfWeek.phase.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                  )
+                }
+              }
+            }
+            OutlinedButton(
+              onClick = {
+                val next = (selectedWeek + 1).coerceAtMost(totalWeeks)
+                if (!uiState.isPremium && next > 4) onOpenPaywall() else onSelectWeek(next)
+              },
+              enabled = selectedWeek < totalWeeks,
+            ) {
+              Text("Next")
+            }
+          }
+
           LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(weekList) { week ->
               val isSelected = week == selectedWeek
               val isLocked = !uiState.isPremium && week > 4
               Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 color =
                   when {
-                    isSelected -> CobaltBlue
-                    isLocked -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                    isSelected -> MaterialTheme.colorScheme.primary
+                    isLocked -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                     else -> MaterialTheme.colorScheme.surface
                   },
-                border =
-                  if (isSelected) null
-                  else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier =
                   Modifier.minimumInteractiveComponentSize()
                     .clickable {
@@ -174,14 +277,16 @@ fun RoadmapScreen(
                     .testTag("week_pill_$week"),
               ) {
                 Row(
-                  modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                   verticalAlignment = Alignment.CenterVertically,
                   horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                   Text(
                     text = "W$week",
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (isSelected) SignalYellow else MaterialTheme.colorScheme.onSurface,
+                    color =
+                      if (isSelected) MaterialTheme.colorScheme.onPrimary
+                      else MaterialTheme.colorScheme.onSurface,
                   )
                   if (isLocked) {
                     Icon(
@@ -210,38 +315,22 @@ fun RoadmapScreen(
           Card(
             shape = MaterialTheme.shapes.medium,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
           ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Surface(
-                  shape = RoundedCornerShape(8.dp),
-                  color = MaterialTheme.colorScheme.primaryContainer,
-                ) {
-                  Text(
-                    text = "${firstDayOfWeek.phase.label} Phase",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                  )
-                }
-                Text(
-                  text = "Week $selectedWeek target: $expectedDisplay",
-                  style = MaterialTheme.typography.labelLarge,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-              }
-
               Text(
                 text =
                   if (firstDayOfWeek.isDeloadWeek) firstDayOfWeek.phase.deloadGuidance
                   else firstDayOfWeek.phase.repGuidance,
                 style = MaterialTheme.typography.bodyMedium,
               )
-
+              if (uiState.profile?.goal != FitnessGoal.MAINTAIN) {
+                Text(
+                  text = "Expected weight this week: about $expectedDisplay.",
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.primary,
+                )
+              }
               if (firstDayOfWeek.isDeloadWeek) {
                 Surface(
                   shape = RoundedCornerShape(10.dp),
@@ -275,6 +364,7 @@ fun RoadmapScreen(
           Card(
             shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
           ) {
             Column(
               modifier = Modifier.fillMaxWidth().padding(22.dp),
@@ -313,6 +403,74 @@ fun RoadmapScreen(
           )
         }
       }
+
+      // Jump to current week + Change goal / Start over
+      item {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          OutlinedButton(
+            onClick = {
+              val nextWeek =
+                days.firstOrNull { !it.isCompleted }?.weekNumber ?: totalWeeks
+              if (!uiState.isPremium && nextWeek > 4) onOpenPaywall() else onJumpToCurrentWeek()
+            },
+            modifier = Modifier.fillMaxWidth().testTag("jump_current_week_button"),
+          ) {
+            Text("Jump to my current week")
+          }
+
+          Text(
+            text = "Not medical advice. Stop if something hurts and see a doctor for pain, dizziness or health conditions.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+
+          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+              onClick = onChangeGoal,
+              modifier = Modifier.weight(1f).testTag("change_goal_button"),
+            ) {
+              Text("Change goal")
+            }
+            OutlinedButton(
+              onClick = onStartOver,
+              modifier = Modifier.weight(1f).testTag("start_over_button"),
+            ) {
+              Text("Start over")
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun RoadmapStatBox(
+  value: String,
+  label: String,
+  modifier: Modifier = Modifier,
+) {
+  Card(
+    shape = RoundedCornerShape(16.dp),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    modifier = modifier,
+  ) {
+    Column(
+      modifier = Modifier.fillMaxWidth().padding(12.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Text(
+        text = value,
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.primary,
+        fontWeight = FontWeight.Bold,
+      )
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
   }
 }
@@ -343,11 +501,14 @@ private fun RoadmapDayCard(
     colors =
       CardDefaults.cardColors(
         containerColor =
-          if (day.isCompleted) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+          if (day.isCompleted) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
           else MaterialTheme.colorScheme.surface
       ),
     border =
-      if (day.isCompleted) BorderStroke(1.5.dp, EmeraldMint) else null,
+      BorderStroke(
+        if (day.isCompleted) 1.5.dp else 1.dp,
+        if (day.isCompleted) EmeraldMint else MaterialTheme.colorScheme.outlineVariant,
+      ),
     modifier = Modifier.fillMaxWidth().testTag("roadmap_day_${day.dayNumber}"),
   ) {
     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -357,7 +518,7 @@ private fun RoadmapDayCard(
       ) {
         Surface(
           shape = RoundedCornerShape(12.dp),
-          color = if (day.isCompleted) EmeraldMint.copy(alpha = 0.15f) else MaterialTheme.colorScheme.primaryContainer,
+          color = if (day.isCompleted) EmeraldMint.copy(alpha = 0.16f) else MaterialTheme.colorScheme.primaryContainer,
         ) {
           Icon(
             imageVector = icon,
@@ -414,7 +575,7 @@ private fun RoadmapDayCard(
           Icon(
             imageVector = Icons.Default.Bolt,
             contentDescription = null,
-            tint = SignalYellow,
+            tint = NeonPink,
             modifier = Modifier.padding(top = 2.dp).size(14.dp),
           )
           Text(exercise, style = MaterialTheme.typography.bodyMedium)

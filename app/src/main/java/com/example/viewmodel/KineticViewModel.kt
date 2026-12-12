@@ -31,8 +31,10 @@ import com.example.services.MediaAndExportHelper
 import com.example.services.NotificationHelper
 import com.example.services.RoadmapGenerator
 import com.example.services.TransformationCalculator
+import com.example.ui.components.ConfettiBurst
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -44,17 +46,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class OnboardingDraft(
-  val step: Int = 0,
-  val age: Int = 28,
+  val step: Int = -1, // -1 = Interactive Charge-Up Welcome, 0..3 = Details..Timeline, 4 = Generating
+  val welcomeCharge: Int = 0,
+  val age: Int = 25,
   val sex: Sex = Sex.MALE,
-  val heightCm: Double = 175.0,
-  val weightKg: Double = 78.0,
+  val heightCm: Double = 170.0,
+  val weightKg: Double = 75.0,
   val useMetricHeight: Boolean = true,
   val useMetricWeight: Boolean = true,
-  val activityLevel: ActivityLevel = ActivityLevel.MODERATE,
+  val activityLevel: ActivityLevel = ActivityLevel.LIGHT,
   val disclaimerAccepted: Boolean = true,
-  val goal: FitnessGoal = FitnessGoal.LEAN_ATHLETIC,
-  val targetWeightKg: Double = 74.0,
+  val goal: FitnessGoal = FitnessGoal.LOSE_FAT,
+  val targetWeightKg: Double = 68.0,
   val eatingStyle: EatingStyle = EatingStyle.NON_VEG,
   val trainingLocation: TrainingLocation = TrainingLocation.HOME,
   val injuries: Set<InjuryArea> = setOf(InjuryArea.NONE),
@@ -78,11 +81,17 @@ data class OnboardingDraft(
       )
 }
 
+data class RestTimerState(
+  val secondsRemaining: Int = 0,
+  val hasRun: Boolean = false,
+  val justFinishedTick: Long = 0L,
+)
+
 data class MainAppUiState(
   val isLoaded: Boolean = false,
   val onboardingComplete: Boolean = false,
   val isPremium: Boolean = false,
-  val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+  val themeMode: AppThemeMode = AppThemeMode.DARK,
   val profile: UserProfile? = null,
   val roadmapDays: List<RoadmapDayUi> = emptyList(),
   val selectedWeek: Int = 1,
@@ -116,6 +125,9 @@ class KineticViewModel(application: Application) : AndroidViewModel(application)
   private val _onboardingDraft = MutableStateFlow(OnboardingDraft())
   val onboardingDraft: StateFlow<OnboardingDraft> = _onboardingDraft.asStateFlow()
 
+  private val _isEditingGoal = MutableStateFlow(false)
+  val isEditingGoal: StateFlow<Boolean> = _isEditingGoal.asStateFlow()
+
   private val _selectedWeek = MutableStateFlow(1)
   private val _healthSnapshot =
     MutableStateFlow(
@@ -124,8 +136,13 @@ class KineticViewModel(application: Application) : AndroidViewModel(application)
         hasPermissions = false,
       )
     )
-  private val _confettiWeek = MutableStateFlow<Int?>(null)
-  val confettiWeek: StateFlow<Int?> = _confettiWeek.asStateFlow()
+
+  private val _confettiBurst = MutableStateFlow<ConfettiBurst?>(null)
+  val confettiBurst: StateFlow<ConfettiBurst?> = _confettiBurst.asStateFlow()
+
+  private val _restTimer = MutableStateFlow(RestTimerState())
+  val restTimer: StateFlow<RestTimerState> = _restTimer.asStateFlow()
+  private var restTimerJob: Job? = null
 
   private val _snackbarMessage = MutableStateFlow<String?>(null)
   val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
@@ -217,14 +234,29 @@ class KineticViewModel(application: Application) : AndroidViewModel(application)
   }
 
   override fun onCleared() {
+    restTimerJob?.cancel()
     billingManager.endConnection()
     super.onCleared()
   }
 
-  // --- Onboarding draft mutations ---
+  // --- Welcome charge & Onboarding draft mutations ---
+
+  fun tapChargeCore() {
+    _onboardingDraft.update { d ->
+      d.copy(welcomeCharge = (d.welcomeCharge + 10).coerceAtMost(100))
+    }
+  }
+
+  fun startFromWelcome() {
+    _onboardingDraft.update { it.copy(welcomeCharge = 0, step = 0) }
+  }
 
   fun updateOnboardingStep(step: Int) {
-    _onboardingDraft.update { it.copy(step = step.coerceIn(0, 4)) }
+    if (step < 0 && _isEditingGoal.value) {
+      _isEditingGoal.value = false
+      return
+    }
+    _onboardingDraft.update { it.copy(step = step.coerceIn(-1, 4)) }
   }
 
   fun updateDetails(
@@ -262,7 +294,9 @@ class KineticViewModel(application: Application) : AndroidViewModel(application)
 
   fun updateGoal(goal: FitnessGoal) {
     _onboardingDraft.update { d ->
-      val newTarget = TransformationCalculator.defaultTargetWeight(d.weightKg, d.heightCm, goal)
+      val newTarget =
+        if (goal == FitnessGoal.MAINTAIN) d.weightKg
+        else TransformationCalculator.defaultTargetWeight(d.weightKg, d.heightCm, goal)
       d.copy(goal = goal, targetWeightKg = newTarget)
     }
   }
@@ -294,12 +328,12 @@ class KineticViewModel(application: Application) : AndroidViewModel(application)
   }
 
   fun updateTimelineDays(days: Int) {
-    val snapped = ((days - 210) / 7.0).let { kotlin.math.round(it).toInt() * 7 + 210 }.coerceIn(210, 730)
+    val snapped = ((days - 210) / 7.0).let { kotlin.math.round(it).toInt() * 7 + 210 }.coerceIn(210, 728)
     _onboardingDraft.update { it.copy(totalDays = snapped) }
   }
 
   fun jumpToSafeMinimumDays() {
-    val minSafe = _onboardingDraft.value.caloriePlan.minSafeDays.coerceIn(210, 730)
+    val minSafe = _onboardingDraft.value.caloriePlan.minSafeDays.coerceIn(210, 728)
     updateTimelineDays(minSafe)
   }
 
@@ -307,13 +341,15 @@ class KineticViewModel(application: Application) : AndroidViewModel(application)
     val draft = _onboardingDraft.value
     updateOnboardingStep(4)
     viewModelScope.launch {
+      val finalTarget =
+        if (draft.goal == FitnessGoal.MAINTAIN) draft.weightKg else draft.targetWeightKg
       val profile =
         UserProfile(
           age = draft.age,
           sex = draft.sex,
           heightCm = draft.heightCm,
           currentWeightKg = draft.weightKg,
-          targetWeightKg = draft.targetWeightKg,
+          targetWeightKg = finalTarget,
           activityLevel = draft.activityLevel,
           goal = draft.goal,
           eatingStyle = draft.eatingStyle,
@@ -325,16 +361,83 @@ class KineticViewModel(application: Application) : AndroidViewModel(application)
           useMetricWeight = draft.useMetricWeight,
         )
       repository.saveOnboardingPlan(profile)
-      delay(1200)
+      delay(900)
       _selectedWeek.value = 1
+      _isEditingGoal.value = false
       _onboardingDraft.value = OnboardingDraft()
     }
+  }
+
+  fun editGoalFromRoadmap() {
+    val p = uiState.value.profile ?: return
+    _onboardingDraft.value =
+      OnboardingDraft(
+        step = 2,
+        age = p.age,
+        sex = p.sex,
+        heightCm = p.heightCm,
+        weightKg = p.currentWeightKg,
+        useMetricHeight = p.useMetricHeight,
+        useMetricWeight = p.useMetricWeight,
+        activityLevel = p.activityLevel,
+        disclaimerAccepted = true,
+        goal = p.goal,
+        targetWeightKg = p.targetWeightKg,
+        eatingStyle = p.eatingStyle,
+        trainingLocation = p.trainingLocation,
+        injuries = p.injuries.toSet(),
+        totalDays = p.totalDays.coerceIn(210, 728),
+      )
+    _isEditingGoal.value = true
+  }
+
+  fun cancelGoalEdit() {
+    _isEditingGoal.value = false
+  }
+
+  fun startOverToWelcome() {
+    restTimerJob?.cancel()
+    _restTimer.value = RestTimerState()
+    viewModelScope.launch {
+      NotificationHelper.cancelAll(getApplication())
+      repository.deleteAllUserData()
+      _isEditingGoal.value = false
+      _onboardingDraft.value = OnboardingDraft(step = -1)
+    }
+  }
+
+  // --- Rest Timer ---
+
+  fun startRestTimer(seconds: Int) {
+    restTimerJob?.cancel()
+    _restTimer.value = RestTimerState(secondsRemaining = seconds, hasRun = true)
+    restTimerJob =
+      viewModelScope.launch {
+        var remaining = seconds
+        while (remaining > 0) {
+          delay(1_000)
+          remaining -= 1
+          if (remaining > 0) {
+            _restTimer.update { it.copy(secondsRemaining = remaining) }
+          } else {
+            _restTimer.update {
+              it.copy(secondsRemaining = 0, justFinishedTick = System.currentTimeMillis())
+            }
+          }
+        }
+      }
   }
 
   // --- Main App actions ---
 
   fun selectWeek(week: Int) {
     _selectedWeek.value = week.coerceAtLeast(1)
+  }
+
+  fun jumpToCurrentUncompletedWeek() {
+    val days = uiState.value.roadmapDays
+    val nextWeek = days.firstOrNull { !it.isCompleted }?.weekNumber ?: (days.maxOfOrNull { it.weekNumber } ?: 1)
+    _selectedWeek.value = nextWeek
   }
 
   fun toggleDayCompleted(day: RoadmapDayUi) {
@@ -346,15 +449,15 @@ class KineticViewModel(application: Application) : AndroidViewModel(application)
         val weekDays = currentDays.filter { it.weekNumber == day.weekNumber }
         val completedInWeekAfterToggle =
           weekDays.count { if (it.dayNumber == day.dayNumber) true else it.isCompleted }
-        if (weekDays.isNotEmpty() && completedInWeekAfterToggle == weekDays.size) {
-          _confettiWeek.value = day.weekNumber
-        }
+        val count =
+          if (weekDays.isNotEmpty() && completedInWeekAfterToggle == weekDays.size) 80 else 16
+        _confettiBurst.value = ConfettiBurst(id = System.currentTimeMillis(), count = count)
       }
     }
   }
 
   fun dismissConfetti() {
-    _confettiWeek.value = null
+    _confettiBurst.value = null
   }
 
   fun adjustWaterGlasses(delta: Int) {
@@ -440,10 +543,13 @@ class KineticViewModel(application: Application) : AndroidViewModel(application)
   }
 
   fun deleteAllData() {
+    restTimerJob?.cancel()
+    _restTimer.value = RestTimerState()
     viewModelScope.launch {
       NotificationHelper.cancelAll(getApplication())
       repository.deleteAllUserData()
-      _onboardingDraft.value = OnboardingDraft()
+      _isEditingGoal.value = false
+      _onboardingDraft.value = OnboardingDraft(step = -1)
       _snackbarMessage.value = "All local data deleted"
     }
   }

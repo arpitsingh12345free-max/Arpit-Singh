@@ -18,10 +18,10 @@ enum class ActivityLevel(val label: String, val subtitle: String, val multiplier
 
 @Serializable
 enum class FitnessGoal(val label: String, val tagline: String) {
-  LOSE_FAT("Lose fat", "Drop body fat steadily while preserving lean muscle"),
-  BUILD_MUSCLE("Build muscle", "Add strength and lean mass with a controlled surplus"),
-  LEAN_ATHLETIC("Lean & athletic", "Boost stamina, definition, and everyday power"),
-  MAINTAIN("Maintain", "Lock in energy, consistency, and balanced performance"),
+  LOSE_FAT("Lose fat", "Cut down and get lean"),
+  BUILD_MUSCLE("Build muscle", "Add size and strength"),
+  LEAN_ATHLETIC("Lean and athletic", "Look and move sharp"),
+  MAINTAIN("Stay as I am", "Hold your current shape"),
 }
 
 @Serializable
@@ -33,7 +33,7 @@ enum class EatingStyle(val label: String) {
 
 @Serializable
 enum class TrainingLocation(val label: String) {
-  HOME("Home"),
+  HOME("Home, no equipment"),
   GYM("Gym"),
 }
 

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -43,9 +44,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.ui.theme.CobaltBlue
 import com.example.ui.theme.ElectricCyan
-import com.example.ui.theme.SignalYellow
+import com.example.ui.theme.NeonPink
 import com.example.viewmodel.MainAppUiState
 import kotlin.math.roundToInt
 
@@ -91,7 +91,7 @@ fun NutritionScreen(
               Text(
                 text = "Daily fuel & hydration",
                 style = MaterialTheme.typography.headlineMedium,
-                color = SignalYellow,
+                color = ElectricCyan,
               )
               Text(
                 text = "${profile?.eatingStyle?.label ?: "Balanced"} sample day tailored to your target",
@@ -110,7 +110,7 @@ fun NutritionScreen(
               label = "Daily calories",
               value = "${plan.dailyCalories}",
               unit = "kcal",
-              accent = CobaltBlue,
+              accent = ElectricCyan,
               icon = Icons.Default.LocalFireDepartment,
               modifier = Modifier.weight(1f),
             )
@@ -118,7 +118,7 @@ fun NutritionScreen(
               label = "Protein goal",
               value = "${plan.proteinGrams}",
               unit = "grams",
-              accent = MaterialTheme.colorScheme.primary,
+              accent = NeonPink,
               icon = Icons.Default.Restaurant,
               modifier = Modifier.weight(1f),
             )
@@ -126,7 +126,7 @@ fun NutritionScreen(
               label = "Water goal",
               value = "${plan.waterLiters}",
               unit = "liters",
-              accent = ElectricCyan,
+              accent = MaterialTheme.colorScheme.primary,
               icon = Icons.Default.LocalDrink,
               modifier = Modifier.weight(1f),
             )
@@ -139,6 +139,7 @@ fun NutritionScreen(
         Card(
           shape = MaterialTheme.shapes.medium,
           colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
           Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -184,6 +185,7 @@ fun NutritionScreen(
         Card(
           shape = MaterialTheme.shapes.medium,
           colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
           Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
@@ -233,6 +235,7 @@ private fun MacroTargetCard(
   Card(
     shape = MaterialTheme.shapes.medium,
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     modifier = modifier,
   ) {
     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

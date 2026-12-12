@@ -225,4 +225,44 @@ class TransformationCalculatorTest {
     assertNotEquals(veganMeals.first().title, nonVegMeals.first().title)
     assertNotEquals(vegMeals[1].title, nonVegMeals[1].title)
   }
+
+  @Test
+  fun `supports 728 day roadmap horizon and stay as i am goal`() {
+    val maintainPlan =
+      TransformationCalculator.calculateCaloriePlan(
+        age = 29,
+        sex = Sex.FEMALE,
+        heightCm = 168.0,
+        currentWeightKg = 62.0,
+        targetWeightKg = 62.0,
+        activityLevel = ActivityLevel.MODERATE,
+        goal = FitnessGoal.MAINTAIN,
+        days = 728,
+        startEpochDay = 20000L,
+      )
+    assertTrue(maintainPlan.isSafePace)
+    assertEquals(0.0, maintainPlan.weeklyChangeKg, 0.001)
+    assertEquals(maintainPlan.tdee, maintainPlan.dailyCalories.toDouble(), 1.0)
+
+    val longProfile =
+      UserProfile(
+        age = 29,
+        sex = Sex.FEMALE,
+        heightCm = 168.0,
+        currentWeightKg = 62.0,
+        targetWeightKg = 62.0,
+        activityLevel = ActivityLevel.MODERATE,
+        goal = FitnessGoal.MAINTAIN,
+        eatingStyle = EatingStyle.NON_VEG,
+        trainingLocation = TrainingLocation.GYM,
+        injuries = listOf(InjuryArea.NONE),
+        totalDays = 728,
+        startEpochDay = 20000L,
+      )
+    val days = RoadmapGenerator.generateRoadmap(longProfile)
+    assertEquals(728, days.size)
+    assertEquals(104, days.last().weekNumber)
+    assertEquals(RoadmapPhase.FOUNDATION, days.first().phase)
+    assertEquals(RoadmapPhase.PEAK, days.last().phase)
+  }
 }

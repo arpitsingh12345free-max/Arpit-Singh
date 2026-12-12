@@ -31,6 +31,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -48,6 +50,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.ui.components.AmbientCyberBackground
 import com.example.ui.components.ConfettiBurstOverlay
 import com.example.ui.screens.InfoDocumentScreen
 import com.example.ui.screens.NutritionScreen
@@ -93,8 +96,10 @@ private data class NavTab(
 fun Kinetic210Root(viewModel: KineticViewModel = viewModel()) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val draft by viewModel.onboardingDraft.collectAsStateWithLifecycle()
+  val isEditingGoal by viewModel.isEditingGoal.collectAsStateWithLifecycle()
+  val restTimer by viewModel.restTimer.collectAsStateWithLifecycle()
   val billingState by viewModel.billingState.collectAsStateWithLifecycle()
-  val confettiWeek by viewModel.confettiWeek.collectAsStateWithLifecycle()
+  val confettiBurst by viewModel.confettiBurst.collectAsStateWithLifecycle()
   val snackbarMsg by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 
   val snackbarHostState = remember { SnackbarHostState() }
@@ -110,18 +115,24 @@ fun Kinetic210Root(viewModel: KineticViewModel = viewModel()) {
 
   KineticTheme(themeMode = uiState.themeMode) {
     if (!uiState.isLoaded) {
-      Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
+      AmbientCyberBackground {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+          CircularProgressIndicator()
+        }
       }
       return@KineticTheme
     }
 
     NavHost(navController = navController, startDestination = RouteHome) {
       composable<RouteHome> {
-        if (!uiState.onboardingComplete) {
+        if (!uiState.onboardingComplete || isEditingGoal) {
           OnboardingFlowScreen(
             draft = draft,
+            isEditingGoal = isEditingGoal,
+            onTapChargeCore = viewModel::tapChargeCore,
+            onStartFromWelcome = viewModel::startFromWelcome,
             onStepChange = viewModel::updateOnboardingStep,
+            onCancelGoalEdit = viewModel::cancelGoalEdit,
             onDetailsChange = viewModel::updateDetails,
             onGoalChange = viewModel::updateGoal,
             onTargetWeightChange = viewModel::updateTargetWeight,
@@ -143,114 +154,124 @@ fun Kinetic210Root(viewModel: KineticViewModel = viewModel()) {
               NavTab("Settings", Icons.Filled.Settings, Icons.Outlined.Settings, "tab_settings"),
             )
 
-          BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val useRail = maxWidth >= 600.dp
+          AmbientCyberBackground {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+              val useRail = maxWidth >= 600.dp
 
-            Scaffold(
-              snackbarHost = { SnackbarHost(snackbarHostState) },
-              topBar = {
-                TopAppBar(
-                  title = {
-                    Text(
-                      text = "KINETIC 210",
-                      style = MaterialTheme.typography.headlineSmall,
-                      color = MaterialTheme.colorScheme.primary,
-                    )
-                  }
-                )
-              },
-              bottomBar = {
-                if (!useRail) {
-                  NavigationBar {
-                    tabs.forEachIndexed { index, tab ->
-                      val selected = selectedTab == index
-                      NavigationBarItem(
-                        selected = selected,
-                        onClick = { selectedTab = index },
-                        icon = {
-                          Icon(
-                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                            contentDescription = tab.label,
-                          )
-                        },
-                        label = { Text(tab.label) },
-                        modifier = Modifier.testTag(tab.testTag),
+              Scaffold(
+                containerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onBackground,
+                snackbarHost = { SnackbarHost(snackbarHostState) },
+                topBar = {
+                  TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                    title = {
+                      Text(
+                        text = "KINETIC 210",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary,
                       )
+                    },
+                  )
+                },
+                bottomBar = {
+                  if (!useRail) {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)) {
+                      tabs.forEachIndexed { index, tab ->
+                        val selected = selectedTab == index
+                        NavigationBarItem(
+                          selected = selected,
+                          onClick = { selectedTab = index },
+                          icon = {
+                            Icon(
+                              imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                              contentDescription = tab.label,
+                            )
+                          },
+                          label = { Text(tab.label) },
+                          modifier = Modifier.testTag(tab.testTag),
+                        )
+                      }
                     }
                   }
-                }
-              },
-            ) { innerPadding ->
-              Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                if (useRail) {
-                  NavigationRail {
-                    tabs.forEachIndexed { index, tab ->
-                      val selected = selectedTab == index
-                      NavigationRailItem(
-                        selected = selected,
-                        onClick = { selectedTab = index },
-                        icon = {
-                          Icon(
-                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                            contentDescription = tab.label,
-                          )
-                        },
-                        label = { Text(tab.label) },
-                        modifier = Modifier.testTag(tab.testTag),
-                      )
+                },
+              ) { innerPadding ->
+                Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                  if (useRail) {
+                    NavigationRail(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)) {
+                      tabs.forEachIndexed { index, tab ->
+                        val selected = selectedTab == index
+                        NavigationRailItem(
+                          selected = selected,
+                          onClick = { selectedTab = index },
+                          icon = {
+                            Icon(
+                              imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                              contentDescription = tab.label,
+                            )
+                          },
+                          label = { Text(tab.label) },
+                          modifier = Modifier.testTag(tab.testTag),
+                        )
+                      }
                     }
                   }
-                }
 
-                Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                  when (selectedTab) {
-                    0 ->
-                      RoadmapScreen(
-                        uiState = uiState,
-                        onSelectWeek = viewModel::selectWeek,
-                        onToggleDay = viewModel::toggleDayCompleted,
-                        onOpenPaywall = { navController.navigate(RoutePaywall) },
-                      )
-                    1 ->
-                      NutritionScreen(
-                        uiState = uiState,
-                        onAdjustWater = viewModel::adjustWaterGlasses,
-                      )
-                    2 ->
-                      ProgressScreen(
-                        uiState = uiState,
-                        healthConnectManager = viewModel.healthConnectManager,
-                        onAddWeight = viewModel::addWeightEntry,
-                        onDeleteWeight = viewModel::deleteWeightEntry,
-                        onSavePhoto = viewModel::saveProgressPhoto,
-                        onDeletePhoto = viewModel::deleteProgressPhoto,
-                        onHealthPermissionsResult = viewModel::onHealthConnectPermissionsResult,
-                        onRefreshHealthConnect = viewModel::refreshHealthConnect,
-                        onOpenPaywall = { navController.navigate(RoutePaywall) },
-                      )
-                    else ->
-                      SettingsScreen(
-                        uiState = uiState,
-                        onUpdateTheme = viewModel::updateThemeMode,
-                        onUpdateUnits = viewModel::toggleUnitPreferences,
-                        onUpdateReminders = viewModel::updateReminderSettings,
-                        onExportCsv = viewModel::exportCsvToUri,
-                        onDeleteAllData = viewModel::deleteAllData,
-                        onOpenPaywall = { navController.navigate(RoutePaywall) },
-                        onRestorePurchases = viewModel::restorePurchases,
-                        onOpenDisclaimer = { navController.navigate(RouteDisclaimer) },
-                        onOpenPrivacy = { navController.navigate(RoutePrivacy) },
-                        onOpenAbout = { navController.navigate(RouteAbout) },
-                      )
+                  Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+                    when (selectedTab) {
+                      0 ->
+                        RoadmapScreen(
+                          uiState = uiState,
+                          restTimer = restTimer,
+                          onStartRestTimer = viewModel::startRestTimer,
+                          onSelectWeek = viewModel::selectWeek,
+                          onJumpToCurrentWeek = viewModel::jumpToCurrentUncompletedWeek,
+                          onToggleDay = viewModel::toggleDayCompleted,
+                          onChangeGoal = viewModel::editGoalFromRoadmap,
+                          onStartOver = viewModel::startOverToWelcome,
+                          onOpenPaywall = { navController.navigate(RoutePaywall) },
+                        )
+                      1 ->
+                        NutritionScreen(
+                          uiState = uiState,
+                          onAdjustWater = viewModel::adjustWaterGlasses,
+                        )
+                      2 ->
+                        ProgressScreen(
+                          uiState = uiState,
+                          healthConnectManager = viewModel.healthConnectManager,
+                          onAddWeight = viewModel::addWeightEntry,
+                          onDeleteWeight = viewModel::deleteWeightEntry,
+                          onSavePhoto = viewModel::saveProgressPhoto,
+                          onDeletePhoto = viewModel::deleteProgressPhoto,
+                          onHealthPermissionsResult = viewModel::onHealthConnectPermissionsResult,
+                          onRefreshHealthConnect = viewModel::refreshHealthConnect,
+                          onOpenPaywall = { navController.navigate(RoutePaywall) },
+                        )
+                      else ->
+                        SettingsScreen(
+                          uiState = uiState,
+                          onUpdateTheme = viewModel::updateThemeMode,
+                          onUpdateUnits = viewModel::toggleUnitPreferences,
+                          onUpdateReminders = viewModel::updateReminderSettings,
+                          onExportCsv = viewModel::exportCsvToUri,
+                          onDeleteAllData = viewModel::deleteAllData,
+                          onOpenPaywall = { navController.navigate(RoutePaywall) },
+                          onRestorePurchases = viewModel::restorePurchases,
+                          onOpenDisclaimer = { navController.navigate(RouteDisclaimer) },
+                          onOpenPrivacy = { navController.navigate(RoutePrivacy) },
+                          onOpenAbout = { navController.navigate(RouteAbout) },
+                        )
+                    }
                   }
                 }
               }
-            }
 
-            ConfettiBurstOverlay(
-              triggerKey = confettiWeek,
-              onFinished = viewModel::dismissConfetti,
-            )
+              ConfettiBurstOverlay(
+                burst = confettiBurst,
+                onFinished = viewModel::dismissConfetti,
+              )
+            }
           }
         }
       }

@@ -59,16 +59,16 @@ class KineticGlanceWidget : GlanceAppWidget() {
     streak: Int,
     isPremium: Boolean,
   ) {
-    val cobalt = ColorProvider(Color(0xFF1E40FF))
-    val yellow = ColorProvider(Color(0xFFFFD600))
-    val white = ColorProvider(Color.White)
-    val mutedWhite = ColorProvider(Color(0xFFDCE4FF))
-    val darkInk = ColorProvider(Color(0xFF0E172A))
+    val obsidian = ColorProvider(Color(0xFF070A14))
+    val cyan = ColorProvider(Color(0xFF22E5FF))
+    val white = ColorProvider(Color(0xFFEEF3FF))
+    val muted = ColorProvider(Color(0xFF9AA6C4))
+    val darkInk = ColorProvider(Color(0xFF04111A))
 
     Column(
       modifier =
         GlanceModifier.fillMaxSize()
-          .background(cobalt)
+          .background(obsidian)
           .cornerRadius(20.dp)
           .padding(14.dp)
           .clickable(actionStartActivity<MainActivity>()),
@@ -80,11 +80,14 @@ class KineticGlanceWidget : GlanceAppWidget() {
       ) {
         Text(
           text = "KINETIC 210",
-          style = TextStyle(color = yellow, fontWeight = FontWeight.Bold, fontSize = 11.sp),
+          style = TextStyle(color = cyan, fontWeight = FontWeight.Bold, fontSize = 11.sp),
         )
         Spacer(modifier = GlanceModifier.defaultWeight())
         Box(
-          modifier = GlanceModifier.background(yellow).cornerRadius(12.dp).padding(horizontal = 8.dp, vertical = 3.dp)
+          modifier =
+            GlanceModifier.background(cyan)
+              .cornerRadius(12.dp)
+              .padding(horizontal = 8.dp, vertical = 3.dp)
         ) {
           Text(
             text = if (isPremium) "$streak day streak" else "PRO",
@@ -93,7 +96,7 @@ class KineticGlanceWidget : GlanceAppWidget() {
         }
       }
 
-      Spacer(modifier = GlanceModifier.height(8.dp))
+      Spacer(modifier = ModifierCompat.height8())
 
       Text(
         text = title,
@@ -105,7 +108,7 @@ class KineticGlanceWidget : GlanceAppWidget() {
 
       Text(
         text = subtitle,
-        style = TextStyle(color = mutedWhite, fontSize = 12.sp),
+        style = TextStyle(color = muted, fontSize = 12.sp),
         maxLines = 2,
       )
     }
@@ -116,4 +119,9 @@ class KineticGlanceWidget : GlanceAppWidget() {
       KineticGlanceWidget().updateAll(context)
     }
   }
+}
+
+private object ModifierCompat {
+  @Composable
+  fun height8() = GlanceModifier.height(8.dp)
 }

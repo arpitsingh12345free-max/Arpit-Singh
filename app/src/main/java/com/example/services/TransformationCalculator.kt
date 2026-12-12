@@ -32,44 +32,44 @@ object TransformationCalculator {
       when (category) {
         BmiCategory.UNDERWEIGHT ->
           Triple(
-            "You've got great runway to build strength, posture, and steady lean power.",
+            "Light as a feather. Time to add some power to that frame.",
             listOf(
-              "Prioritize 3–4 full-body or push/pull/legs strength sessions each week.",
-              "Keep cardio gentle and brisk so your energy fuels muscle recovery.",
-              "Track small weekly rep wins—consistency beats marathon workouts.",
+              "Strength train 3 to 4 days a week. Muscle is the healthiest weight to add.",
+              "Keep cardio light: walks and easy cycling.",
+              "Sleep 8 hours. Growth happens while you recover.",
             ),
             listOf(
-              "Add an extra calorie-dense topping like olive oil, nut butter, or seeds to meals.",
-              "Hit steady protein at every meal plus an easy post-workout shake or snack.",
-              "Don't skip breakfast—front-loading calories makes hitting targets effortless.",
+              "Eat a gentle surplus, about 300 to 500 kcal above maintenance.",
+              "Add calorie-dense whole foods: nuts, nut butter, milk or soy milk, olive oil.",
+              "Eat 4 to 5 times a day with protein at every meal.",
             ),
           )
         BmiCategory.HEALTHY ->
           Triple(
-            "Awesome starting baseline! Let's sharpen your athletic engine and body composition.",
+            "Right in the sweet spot. Now let’s sharpen it.",
             listOf(
-              "Combine compound resistance training with 1–2 crisp Zone 2 cardio sessions.",
-              "Use every 4th week as a lighter deload so your joints and strength keep climbing.",
-              "Aim for daily movement—even a 15-minute walk on rest days compounds fast.",
+              "Mix strength on 3 days with cardio on 2 days.",
+              "Aim for 7,000 to 10,000 steps daily.",
+              "Add mobility work to stay injury-free.",
             ),
             listOf(
-              "Anchor every plate around lean or plant protein, colorful veggies, and smart carbs.",
-              "Match carb portions to training days and keep hydration steady all day.",
-              "Aim for 80% whole foods so the remaining 20% stays fun and sustainable.",
+              "Eat around maintenance calories.",
+              "Build plates around protein, vegetables and smart carbs.",
+              "Drink 2.5 to 3 litres of water a day.",
             ),
           )
         BmiCategory.ABOVE_RANGE ->
           Triple(
-            "You're ready to spark real momentum. Small, steady weekly habits will carry you far.",
+            "You’ve got room to move. Every step counts, so let’s start.",
             listOf(
-              "Start with joint-friendly strength work and brisk walking or cycling cardio.",
-              "Focus on clean form and steady cadence rather than punishing high-impact jumps.",
-              "Celebrate showing up—4 solid sessions beat 1 exhausting session every time.",
+              "Start with brisk walking, 30 to 45 minutes daily.",
+              "Add 2 to 3 beginner strength sessions a week.",
+              "Pick low-impact cardio (cycling, swimming) if your joints complain.",
             ),
             listOf(
-              "Build high-volume, high-protein meals with greens and fiber to stay full longer.",
-              "Swap sugary drinks for water, sparkling water, or unsweetened tea.",
-              "Keep a steady daily calorie target—no crash cuts needed for lasting progress.",
+              "Use a small deficit, about 300 to 500 kcal below maintenance.",
+              "Fill half your plate with vegetables and add protein to every meal.",
+              "Swap sugary drinks for water and keep treats occasional.",
             ),
           )
       }

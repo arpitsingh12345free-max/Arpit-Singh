@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,7 +20,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +31,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,9 +46,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.services.BillingUiState
-import com.example.ui.theme.CobaltBlue
+import com.example.ui.components.AmbientCyberBackground
 import com.example.ui.theme.EmeraldMint
-import com.example.ui.theme.SignalYellow
+import com.example.ui.theme.NeonPink
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,162 +62,172 @@ fun PaywallScreen(
   val activity = LocalContext.current as? Activity
   var selectedProductId by remember { mutableStateOf(BillingUiState.PRODUCT_YEARLY) }
 
-  Scaffold(
-    topBar = {
-      TopAppBar(
-        title = { Text("Kinetic 210 Pro", style = MaterialTheme.typography.headlineSmall) },
-        navigationIcon = {
-          IconButton(onClick = onBack, modifier = Modifier.testTag("paywall_back_button")) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-          }
-        },
-      )
-    }
-  ) { innerPadding ->
-    Box(
-      modifier = Modifier.fillMaxSize().padding(innerPadding),
-      contentAlignment = Alignment.TopCenter,
-    ) {
-      Column(
-        modifier =
-          Modifier.fillMaxSize()
-            .widthIn(max = 620.dp)
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+  AmbientCyberBackground {
+    Scaffold(
+      containerColor = Color.Transparent,
+      contentColor = MaterialTheme.colorScheme.onBackground,
+      topBar = {
+        TopAppBar(
+          colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+          title = { Text("KINETIC 210 PRO", style = MaterialTheme.typography.headlineSmall) },
+          navigationIcon = {
+            IconButton(onClick = onBack, modifier = Modifier.testTag("paywall_back_button")) {
+              Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
+          },
+        )
+      },
+    ) { innerPadding ->
+      Box(
+        modifier = Modifier.fillMaxSize().padding(innerPadding),
+        contentAlignment = Alignment.TopCenter,
       ) {
-        Card(
-          shape = MaterialTheme.shapes.large,
-          colors = CardDefaults.cardColors(containerColor = CobaltBlue),
+        Column(
+          modifier =
+            Modifier.fillMaxSize()
+              .widthIn(max = 620.dp)
+              .verticalScroll(rememberScrollState())
+              .padding(20.dp),
+          verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-          Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-              Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = SignalYellow)
-              Text(
-                text = "Go the full 210–730 day distance",
-                style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
-              )
-            }
-            Text(
-              text = "Weeks 1–4, BMI assessment, and tips are always free. Upgrade to Pro to unlock your complete multi-phase journey.",
-              style = MaterialTheme.typography.bodyMedium,
-              color = Color.White.copy(alpha = 0.88f),
-            )
-          }
-        }
-
-        val benefits =
-          listOf(
-            "Complete Weeks 5 through 104 across Build, Intensify, and Peak phases",
-            "Interactive weight trend line chart against your goal line",
-            "Live Android Home Screen Widget with today's workout & streak",
-            "Two-way Health Connect steps & weight synchronization",
-          )
-
-        Card(
-          shape = MaterialTheme.shapes.medium,
-          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        ) {
-          Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Included in Pro", style = MaterialTheme.typography.titleMedium)
-            benefits.forEach { item ->
-              Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldMint)
-                Text(item, style = MaterialTheme.typography.bodyMedium)
-              }
-            }
-          }
-        }
-
-        if (isPremium) {
-          Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.fillMaxWidth(),
+          Card(
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
           ) {
-            Text(
-              text = "Your Kinetic 210 Pro subscription is active.",
-              style = MaterialTheme.typography.titleSmall,
-              color = MaterialTheme.colorScheme.onPrimaryContainer,
-              modifier = Modifier.padding(16.dp),
-            )
-          }
-        } else {
-          billingState.plans.forEach { plan ->
-            val selected = selectedProductId == plan.productId
-            Card(
-              shape = MaterialTheme.shapes.medium,
-              colors =
-                CardDefaults.cardColors(
-                  containerColor =
-                    if (selected) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surface
-                ),
-              border = if (selected) BorderStroke(2.dp, CobaltBlue) else null,
-              modifier = Modifier.fillMaxWidth().clickable { selectedProductId = plan.productId },
-            ) {
-              Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Column(modifier = Modifier.weight(1f)) {
-                  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(plan.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    if (plan.badge != null) {
-                      Surface(shape = RoundedCornerShape(6.dp), color = SignalYellow) {
-                        Text(
-                          plan.badge,
-                          style = MaterialTheme.typography.labelSmall,
-                          color = Color(0xFF0F172A),
-                          modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                        )
-                      }
-                    }
-                  }
-                  Text(
-                    plan.periodLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                }
+            Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text(
-                  text = plan.formattedPrice,
-                  style = MaterialTheme.typography.headlineSmall,
-                  color = MaterialTheme.colorScheme.primary,
-                  fontWeight = FontWeight.Bold,
+                  text = "GO THE FULL 210–728 DAY DISTANCE",
+                  style = MaterialTheme.typography.headlineMedium,
                 )
               }
+              Text(
+                text = "Weeks 1–4, BMI assessment, and tips are always free. Upgrade to Pro to unlock your complete multi-phase journey.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
             }
           }
 
-          if (!billingState.statusMessage.isNullOrBlank()) {
+          val benefits =
+            listOf(
+              "Complete Weeks 5 through 104 across Build, Intensify, and Peak phases",
+              "Interactive weight trend line chart against your goal line",
+              "Live Android Home Screen Widget with today's workout & streak",
+              "Two-way Health Connect steps & weight synchronization",
+            )
+
+          Card(
+            shape = MaterialTheme.shapes.medium,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+          ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+              Text("Included in Pro", style = MaterialTheme.typography.titleMedium)
+              benefits.forEach { item ->
+                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                  Icon(Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldMint)
+                  Text(item, style = MaterialTheme.typography.bodyMedium)
+                }
+              }
+            }
+          }
+
+          if (isPremium) {
             Surface(
-              shape = MaterialTheme.shapes.small,
-              color = MaterialTheme.colorScheme.surfaceVariant,
+              shape = MaterialTheme.shapes.medium,
+              color = MaterialTheme.colorScheme.primaryContainer,
               modifier = Modifier.fillMaxWidth(),
             ) {
               Text(
-                text = billingState.statusMessage,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(12.dp),
+                text = "Your Kinetic 210 Pro subscription is active.",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.padding(16.dp),
               )
             }
-          }
+          } else {
+            billingState.plans.forEach { plan ->
+              val selected = selectedProductId == plan.productId
+              Card(
+                shape = MaterialTheme.shapes.medium,
+                colors =
+                  CardDefaults.cardColors(
+                    containerColor =
+                      if (selected) MaterialTheme.colorScheme.primaryContainer
+                      else MaterialTheme.colorScheme.surface
+                  ),
+                border =
+                  BorderStroke(
+                    if (selected) 2.dp else 1.dp,
+                    if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.outlineVariant,
+                  ),
+                modifier = Modifier.fillMaxWidth().clickable { selectedProductId = plan.productId },
+              ) {
+                Row(
+                  modifier = Modifier.padding(16.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                      Text(plan.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                      if (plan.badge != null) {
+                        Surface(shape = RoundedCornerShape(6.dp), color = NeonPink) {
+                          Text(
+                            plan.badge,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                          )
+                        }
+                      }
+                    }
+                    Text(
+                      plan.periodLabel,
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  }
+                  Text(
+                    text = plan.formattedPrice,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                  )
+                }
+              }
+            }
 
-          Button(
-            onClick = { activity?.let { onSubscribe(it, selectedProductId) } },
-            colors = ButtonDefaults.buttonColors(containerColor = CobaltBlue),
-            modifier = Modifier.fillMaxWidth().height(54.dp).testTag("subscribe_pro_button"),
-          ) {
-            Text("Continue with Google Play", style = MaterialTheme.typography.labelLarge)
-          }
+            if (!billingState.statusMessage.isNullOrBlank()) {
+              Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                Text(
+                  text = billingState.statusMessage,
+                  style = MaterialTheme.typography.bodySmall,
+                  modifier = Modifier.padding(12.dp),
+                )
+              }
+            }
 
-          OutlinedButton(
-            onClick = onRestorePurchases,
-            modifier = Modifier.fillMaxWidth().testTag("restore_purchases_button"),
-          ) {
-            Text("Restore purchases")
+            Button(
+              onClick = { activity?.let { onSubscribe(it, selectedProductId) } },
+              modifier = Modifier.fillMaxWidth().height(54.dp).testTag("subscribe_pro_button"),
+            ) {
+              Text("Continue with Google Play", style = MaterialTheme.typography.labelLarge)
+            }
+
+            OutlinedButton(
+              onClick = onRestorePurchases,
+              modifier = Modifier.fillMaxWidth().testTag("restore_purchases_button"),
+            ) {
+              Text("Restore purchases")
+            }
           }
         }
       }
@@ -234,38 +242,44 @@ fun InfoDocumentScreen(
   sections: List<Pair<String, String>>,
   onBack: () -> Unit,
 ) {
-  Scaffold(
-    topBar = {
-      TopAppBar(
-        title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
-        navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-          }
-        },
-      )
-    }
-  ) { innerPadding ->
-    Box(
-      modifier = Modifier.fillMaxSize().padding(innerPadding),
-      contentAlignment = Alignment.TopCenter,
-    ) {
-      Column(
-        modifier =
-          Modifier.fillMaxSize()
-            .widthIn(max = 640.dp)
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+  AmbientCyberBackground {
+    Scaffold(
+      containerColor = Color.Transparent,
+      contentColor = MaterialTheme.colorScheme.onBackground,
+      topBar = {
+        TopAppBar(
+          colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+          title = { Text(title.uppercase(), style = MaterialTheme.typography.headlineSmall) },
+          navigationIcon = {
+            IconButton(onClick = onBack) {
+              Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
+          },
+        )
+      },
+    ) { innerPadding ->
+      Box(
+        modifier = Modifier.fillMaxSize().padding(innerPadding),
+        contentAlignment = Alignment.TopCenter,
       ) {
-        sections.forEach { (heading, body) ->
-          Card(
-            shape = MaterialTheme.shapes.medium,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-          ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-              Text(heading, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-              Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(
+          modifier =
+            Modifier.fillMaxSize()
+              .widthIn(max = 640.dp)
+              .verticalScroll(rememberScrollState())
+              .padding(20.dp),
+          verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+          sections.forEach { (heading, body) ->
+            Card(
+              shape = MaterialTheme.shapes.medium,
+              colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+              border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+              Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(heading, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+              }
             }
           }
         }
@@ -297,7 +311,7 @@ fun privacyPolicySections(): List<Pair<String, String>> =
 fun aboutSections(): List<Pair<String, String>> =
   listOf(
     "Kinetic 210 • Version ${BuildConfig.VERSION_NAME}" to
-      "Kinetic 210 turns long-term 210 to 730 day body-transformation goals into approachable 7-day blocks across four progressive phases: Foundation, Build, Intensify, and Peak—with scheduled deload weeks every 4th week.",
+      "Kinetic 210 turns long-term 210 to 728 day body-transformation goals into approachable 7-day blocks across four progressive phases: Foundation, Build, Intensify, and Peak—with scheduled deload weeks every 4th week.",
     "Built for consistency" to
-      "No crash diets, no account lock-in, and no guesswork. Log check-ins, celebrate weekly streaks, and keep your plan right on your home screen.",
+      "No crash diets, no account lock-in, and no guesswork. Log check-ins, use the built-in rest timer, celebrate streaks, and keep your plan right on your home screen.",
   )

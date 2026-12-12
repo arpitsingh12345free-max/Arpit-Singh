@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,9 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.models.AppThemeMode
 import com.example.models.ReminderSettings
-import com.example.ui.theme.CobaltBlue
 import com.example.ui.theme.CoralAlert
-import com.example.ui.theme.SignalYellow
 import com.example.viewmodel.MainAppUiState
 import java.util.Locale
 
@@ -128,41 +127,37 @@ fun SettingsScreen(
       item {
         Card(
           shape = MaterialTheme.shapes.large,
-          colors = CardDefaults.cardColors(containerColor = CobaltBlue),
+          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+          border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
         ) {
           Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-              Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = SignalYellow)
+              Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
               Text(
                 text = if (uiState.isPremium) "Kinetic 210 Pro active" else "Upgrade to Kinetic 210 Pro",
                 style = MaterialTheme.typography.titleLarge,
-                color = androidx.compose.ui.graphics.Color.White,
               )
             }
             Text(
               text =
                 if (uiState.isPremium) {
-                  "You have full access to your 210–730 day roadmap, weight chart, Health Connect sync, and widget."
+                  "You have full access to your 210–728 day roadmap, weight chart, Health Connect sync, and widget."
                 } else {
                   "Unlock Weeks 5+, weight trend chart, Health Connect sync, and live home screen widget."
                 },
               style = MaterialTheme.typography.bodySmall,
-              color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.88f),
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
               if (!uiState.isPremium) {
                 Button(
                   onClick = onOpenPaywall,
-                  colors = ButtonDefaults.buttonColors(containerColor = SignalYellow, contentColor = CobaltBlue),
                   modifier = Modifier.testTag("settings_unlock_pro_button"),
                 ) {
                   Text("View Pro plans")
                 }
               }
-              OutlinedButton(
-                onClick = onRestorePurchases,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = androidx.compose.ui.graphics.Color.White),
-              ) {
+              OutlinedButton(onClick = onRestorePurchases) {
                 Text("Restore purchases")
               }
             }
@@ -175,6 +170,7 @@ fun SettingsScreen(
         Card(
           shape = MaterialTheme.shapes.medium,
           colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
           Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -246,6 +242,7 @@ fun SettingsScreen(
         Card(
           shape = MaterialTheme.shapes.medium,
           colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
           Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Appearance & units", style = MaterialTheme.typography.titleMedium)
@@ -292,6 +289,7 @@ fun SettingsScreen(
         Card(
           shape = MaterialTheme.shapes.medium,
           colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
           Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Your data (100% offline)", style = MaterialTheme.typography.titleMedium)
@@ -321,6 +319,7 @@ fun SettingsScreen(
         Card(
           shape = MaterialTheme.shapes.medium,
           colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
           Column {
             SettingsLinkRow(

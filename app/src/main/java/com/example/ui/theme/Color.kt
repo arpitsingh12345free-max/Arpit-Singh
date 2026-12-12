@@ -2,29 +2,35 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val CobaltBlue = Color(0xFF1E40FF)
-val CobaltDark = Color(0xFF142BB8)
-val CobaltSoft = Color(0xFFDCE4FF)
-val CobaltContainerDark = Color(0xFF1D2E7A)
+// Cyber-athletic dark palette from the new Kinetic 210 design
+val CyberNightBg = Color(0xFF070A14)
+val CyberCardSurface = Color(0xFF111626)
+val CyberCardBorder = Color(0x24FFFFFF)
+val CyberTextPrimary = Color(0xFFEEF3FF)
+val CyberTextMuted = Color(0xFF9AA6C4)
 
-val SignalYellow = Color(0xFFFFD600)
-val SignalYellowDeep = Color(0xFFC79B00)
-val SignalYellowSoft = Color(0xFFFFF4B8)
+val ElectricCyan = Color(0xFF22E5FF)
+val ElectricCyanInk = Color(0xFF04111A)
+val NeonPink = Color(0xFFFF3D9A)
 
-val ElectricCyan = Color(0xFF0EA5E9)
-val EmeraldMint = Color(0xFF16A34A)
-val EmeraldSoft = Color(0xFFDCFCE7)
-val CoralAlert = Color(0xFFE11D48)
-val CoralSoft = Color(0xFFFFE4E6)
+val GaugeBlue = Color(0xFF4AA3FF)
+val GaugeGreen = Color(0xFF27C28A)
+val GaugeAmber = Color(0xFFFFC61A)
+val GaugeCoral = Color(0xFFFF6B4A)
 
-val LightBackground = Color(0xFFF5F7FC)
+val EmeraldMint = Color(0xFF4FD1A1)
+val CoralAlert = Color(0xFFFF7B72)
+
+// Phase bar colors
+val PhaseFoundationColor = Color(0xFF2438FF)
+val PhaseBuildColor = Color(0xFF6D28D9)
+val PhaseIntensifyColor = Color(0xFFBE185D)
+val PhasePeakColor = Color(0xFFC2410C)
+
+// Light mode crisp athletic palette (when user explicitly picks Light in Settings)
+val LightBackground = Color(0xFFF3F4F6)
 val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFE9EEF9)
-val LightOnSurface = Color(0xFF0F172A)
-val LightOnSurfaceMuted = Color(0xFF475569)
-
-val DarkBackground = Color(0xFF090E1C)
-val DarkSurface = Color(0xFF121A2F)
-val DarkSurfaceVariant = Color(0xFF1C2745)
-val DarkOnSurface = Color(0xFFF8FAFC)
-val DarkOnSurfaceMuted = Color(0xFF94A3B8)
+val LightSurfaceVariant = Color(0xFFE5E7EB)
+val LightOnSurface = Color(0xFF0F1115)
+val LightOnSurfaceMuted = Color(0xFF586072)
+val LightCyanPrimary = Color(0xFF0284C7)
